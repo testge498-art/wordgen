@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор из слов</title>
+<style>
+  :root, [data-theme="newyear"] {
+    --bg:#0a1420; --panel:rgba(18,32,46,.78); --line:rgba(255,255,255,.1);
+    --ink:#eef6ff; --dim:#8fa8c0; --acc:#e63946; --acc2:#2a9d8f; --gold:#ffd166;
+    --ok:#3ecf8e; --warn:#f0a23e;
+    --shadow:0 10px 36px rgba(0,0,0,.5); --radius:16px;
+    --grad-title:linear-gradient(100deg,#fff 5%,#ffd166 50%,#ff8a65 95%);
+    --grad-btn:linear-gradient(135deg,#e63946,#c1121f 55%,#2a9d8f 130%);
+    --btn-glow:0 6px 22px rgba(230,57,70,.4);
+    --hover-glow:0 0 0 1px rgba(255,255,255,.12), 0 0 24px rgba(230,57,70,.65), 0 0 48px rgba(255,209,102,.35);
+  }
+  [data-theme="snow"] {
+    --bg:#0e1622; --panel:rgba(26,40,58,.78); --line:rgba(200,225,255,.16);
+    --ink:#f0f8ff; --dim:#9fb6cc; --acc:#a8d8ff; --acc2:#e6f3ff; --gold:#d6ecff;
+    --shadow:0 10px 36px rgba(0,20,40,.5);
+    --grad-title:linear-gradient(100deg,#fff 5%,#e6f3ff 50%,#a8d8ff 95%);
+    --grad-btn:linear-gradient(135deg,#a8d8ff,#6fb6f0 55%,#e6f3ff 140%);
+    --btn-glow:0 6px 24px rgba(168,216,255,.4);
+    --hover-glow:0 0 0 1px rgba(255,255,255,.2), 0 0 24px rgba(168,216,255,.75), 0 0 48px rgba(230,243,255,.45);
+  }
+  [data-theme="sakura"] {
+    --bg:#1a1016; --panel:rgba(48,26,38,.74); --line:rgba(255,182,205,.14);
+    --ink:#fff0f5; --dim:#d4a5b8; --acc:#ff8fb1; --acc2:#ffc4d6; --gold:#ffd6e0;
+    --shadow:0 10px 36px rgba(60,20,40,.5);
+    --grad-title:linear-gradient(100deg,#fff 5%,#ffc4d6 50%,#ff8fb1 95%);
+    --grad-btn:linear-gradient(135deg,#ff8fb1,#ff6b9d 55%,#ffc4d6 140%);
+    --btn-glow:0 6px 22px rgba(255,143,177,.45);
+    --hover-glow:0 0 0 1px rgba(255,255,255,.14), 0 0 24px rgba(255,143,177,.7), 0 0 48px rgba(255,196,214,.4);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { font-family:'Segoe UI', system-ui, -apple-system, sans-serif; color:var(--ink); min-height:100vh; position:relative; overflow-x:hidden; background:var(--bg); display:flex; justify-content:center; padding:28px 16px; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0; background:radial-gradient(1000px 500px at 15% -10%, color-mix(in srgb, var(--acc) 16%, transparent), transparent 60%), radial-gradient(900px 500px at 110% 0%, color-mix(in srgb, var(--acc2) 14%, transparent), transparent 55%); }
+  .snow { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; display:none; }
+  .snow.on { display:block; }
+  .snow span { position:absolute; top:-10px; color:#fff; opacity:.7; animation:fall linear infinite; user-select:none; }
+  @keyframes fall { to { transform:translateY(105vh) rotate(360deg); } }
+  .petals { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; display:none; }
+  .petals.on { display:block; }
+  .petals span { position:absolute; top:-20px; user-select:none; animation:petalfall linear infinite; filter:drop-shadow(0 0 4px rgba(255,143,177,.5)); }
+  @keyframes petalfall { 0% { transform:translate(0,0) rotate(0deg); opacity:0; } 10% { opacity:.9; } 100% { transform:translate(60px,105vh) rotate(540deg); opacity:.2; } }
+  .snowdrift { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; display:none; }
+  .snowdrift.on { display:block; }
+  .snowdrift .bank { position:absolute; left:-10%; right:-10%; bottom:-40px; height:160px; border-radius:50% 50% 0 0 / 80px 80px 0 0; background:radial-gradient(ellipse at 50% 0%, rgba(230,243,255,.18), transparent 70%); filter:blur(20px); }
+  .snowdrift .bank:nth-child(2) { bottom:-70px; height:200px; opacity:.7; }
+  .garland { position:fixed; top:0; left:0; right:0; height:60px; z-index:1; pointer-events:none; overflow:hidden; display:none; }
+  .garland.on { display:block; }
+  .garland .wire { position:absolute; top:0; left:-5%; right:-5%; height:60px; border-bottom:2px solid rgba(255,255,255,.15); border-radius:0 0 50% 50% / 0 0 60px 60px; }
+  .garland .bulb { position:absolute; width:12px; height:16px; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; top:38px; animation:glow 2s ease-in-out infinite alternate; }
+  @keyframes glow { from { opacity:.5; filter:brightness(.8); } to { opacity:1; filter:brightness(1.6); } }
+  .wrap { width:100%; max-width:800px; display:flex; flex-direction:column; gap:14px; position:relative; z-index:2; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+  .title-block h1 { font-size:1.55rem; font-weight:800; letter-spacing:-.02em; line-height:1.15; background:var(--grad-title); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 8px rgba(0,0,0,.15)); }
+  .sub { color:var(--dim); font-size:.84rem; margin-top:5px; }
+  .theme-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 12px; box-shadow:var(--shadow); backdrop-filter:blur(14px); }
+  .theme-bar .label { font-size:.72rem; color:var(--dim); font-weight:700; letter-spacing:.04em; text-transform:uppercase; margin-right:4px; }
+  .swatch { width:28px; height:28px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:transform .12s, border-color .12s, box-shadow .2s; flex:0 0 auto; }
+  .swatch:hover { transform:scale(1.12); box-shadow:0 0 14px color-mix(in srgb, var(--acc) 60%, transparent); }
+  .swatch.active { border-color:var(--ink); transform:scale(1.12); }
+  .pill { background:rgba(255,255,255,.06); color:var(--dim); font-size:.72rem; padding:6px 11px; border-radius:999px; border:1px solid var(--line); white-space:nowrap; font-weight:600; }
+  .pill.ok { background:rgba(62,207,142,.12); color:var(--ok); border-color:rgba(62,207,142,.3); }
+  .pill.warn { background:rgba(240,162,62,.12); color:var(--warn); border-color:rgba(240,162,62,.3); }
+  .drop-zone { border:2px dashed var(--line); border-radius:var(--radius); padding:22px; text-align:center; cursor:pointer; background:var(--panel); box-shadow:var(--shadow); backdrop-filter:blur(14px); transition:border-color .18s, background .18s, transform .18s, box-shadow .2s; }
+  .drop-zone:hover, .drop-zone.drag { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 8%, var(--panel)); transform:translateY(-1px); box-shadow:0 0 24px color-mix(in srgb, var(--acc) 30%, transparent); }
+  .drop-zone .big { font-size:1.05rem; font-weight:800; color:var(--ink); margin-bottom:4px; }
+  .drop-zone .small { font-size:.82rem; color:var(--dim); }
+  #fileInput { display:none; }
+  textarea { width:100%; min-height:120px; resize:vertical; background:rgba(0,0,0,.22); border:1px solid var(--line); border-radius:12px; color:var(--ink); padding:14px; font-size:.92rem; line-height:1.55; outline:none; font-family:inherit; }
+  textarea:focus { border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+  textarea::placeholder { color:var(--dim); opacity:.7; }
+  .slider-box { display:flex; flex-direction:column; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); backdrop-filter:blur(14px); }
+  .slider-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .slider-top .label { font-size:.74rem; color:var(--dim); font-weight:600; letter-spacing:.03em; text-transform:uppercase; }
+  .count-input-wrap { display:flex; align-items:center; gap:6px; }
+  input[type=number] { width:90px; text-align:right; font-size:1.25rem; font-weight:800; color:var(--acc); background:rgba(0,0,0,.28); border:1px solid var(--line); border-radius:10px; padding:6px 10px; outline:none; text-shadow:0 0 14px color-mix(in srgb, var(--acc) 50%, transparent); font-variant-numeric:tabular-nums; -moz-appearance:textfield; }
+  input[type=number]:focus { border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  .count-input-wrap .unit { color:var(--dim); font-size:.78rem; font-weight:600; }
+  .limit-note { font-size:.72rem; color:var(--dim); opacity:.8; }
+  .limit-note.warn-on { color:var(--warn); opacity:1; font-weight:600; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:999px; outline:none; cursor:pointer; background:linear-gradient(90deg, var(--acc) 0%, var(--acc) var(--fill, 20%), color-mix(in srgb, var(--line) 90%, transparent) var(--fill, 20%), color-mix(in srgb, var(--line) 90%, transparent) 100%); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:22px; height:22px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #fff, var(--acc)); cursor:pointer; border:none; box-shadow:0 0 0 4px color-mix(in srgb, var(--acc) 22%, transparent), 0 0 16px color-mix(in srgb, var(--acc) 70%, transparent); }
+  .slider-marks { display:flex; justify-content:space-between; font-size:.7rem; color:var(--dim); opacity:.7; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button { position:relative; border:none; cursor:pointer; font-weight:700; border-radius:12px; font-size:.98rem; padding:14px 18px; flex:1; min-width:130px; transition:transform .12s ease, filter .18s, box-shadow .25s ease; color:#fff; letter-spacing:.01em; }
+  button.primary { background:var(--grad-btn); box-shadow:var(--btn-glow); }
+  button.ghost { background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--ink); }
+  button.small { padding:9px 13px; font-size:.82rem; flex:0 0 auto; min-width:auto; }
+  button:hover { filter:brightness(1.12); transform:translateY(-1px) scale(1.015); box-shadow:var(--hover-glow); }
+  button:active { transform:scale(.98); box-shadow:var(--btn-glow); }
+  .out { background:linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,.16)); border:1px solid var(--line); border-radius:var(--radius); padding:20px; min-height:150px; white-space:pre-wrap; line-height:1.75; font-size:.98rem; box-shadow:var(--shadow); position:relative; overflow:hidden; }
+  .out::before { content:""; position:absolute; inset:0 auto 0 0; width:3px; background:linear-gradient(180deg, var(--acc), var(--gold), var(--acc2)); opacity:.8; }
+  .meta { color:var(--dim); font-size:.78rem; text-align:right; padding-right:4px; opacity:.8; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .stats { color:var(--dim); font-size:.78rem; font-weight:600; }
+  .basePanel { display:none; flex-direction:column; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); backdrop-filter:blur(14px); animation:slide .25s ease; }
+  .basePanel.open { display:flex; }
+  @keyframes slide { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  .toggle-base { width:100%; text-align:center; padding:12px; font-size:.86rem; background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:12px; color:var(--dim); cursor:pointer; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+  .toggle-base:hover { background:rgba(255,255,255,.08); color:var(--acc); box-shadow:0 0 20px color-mix(in srgb, var(--acc) 30%, transparent); }
+  .filelist { font-size:.78rem; color:var(--dim); display:flex; flex-direction:column; gap:5px; max-height:120px; overflow:auto; }
+  .filelist .f { color:var(--ok); }
+  .hint { font-size:.78rem; color:var(--warn); line-height:1.55; background:rgba(240,162,62,.08); border:1px solid rgba(240,162,62,.25); padding:10px 12px; border-radius:10px; }
+  .hint.ok { color:var(--ok); background:rgba(62,207,142,.08); border-color:rgba(62,207,142,.25); }
+</style>
+</head>
+<body data-theme="newyear">
+
+<div class="snow" id="snow"></div>
+<div class="petals" id="petals"></div>
+<div class="snowdrift" id="snowdrift"><div class="bank"></div><div class="bank"></div></div>
+<div class="garland" id="garland"><div class="wire"></div></div>
+
+<div class="wrap">
+  <header>
+    <div class="title-block">
+      <h1>Генератор из слов</h1>
+      <div class="sub">Залей файлы один раз — они остаются навсегда.</div>
+    </div>
+    <span class="pill" id="badge">слов: 0</span>
+  </header>
+
+  <div class="theme-bar">
+    <span class="label">Тема</span>
+    <div class="swatch active" data-theme-name="newyear" style="background:linear-gradient(135deg,#e63946,#ffd166)"></div>
+    <div class="swatch" data-theme-name="snow" style="background:linear-gradient(135deg,#a8d8ff,#e6f3ff)"></div>
+    <div class="swatch" data-theme-name="sakura" style="background:linear-gradient(135deg,#ff8fb1,#ffc4d6)"></div>
+  </div>
+
+  <div class="hint ok" id="persistHint" style="display:none">
+    База сохранена на диск. Закрой и открой — она на месте.
+  </div>
+
+  <div class="drop-zone" id="dropZone">
+    <div class="big">Перетащи файлы сюда или нажми</div>
+    <div class="small">.txt · .md · .csv · .log — можно несколько сразу</div>
+    <input type="file" id="fileInput" multiple accept=".txt,.md,.csv,.log,text/*">
+  </div>
+
+  <div class="slider-box">
+    <div class="slider-top">
+      <span class="label">Сколько слов</span>
+      <div class="count-input-wrap">
+        <input type="number" id="wordCount" min="10" max="700" step="1" value="200">
+        <span class="unit">слов</span>
+      </div>
+    </div>
+    <input type="range" id="wordSlider" min="10" max="700" step="5" value="200">
+    <div class="slider-marks"><span>10</span><span>355</span><span>700 макс</span></div>
+    <div class="limit-note" id="limitNote">Лимит: 10–700 слов.</div>
+  </div>
+
+  <div class="btns">
+    <button class="primary" id="go">Сгенерировать</button>
+    <button class="ghost" id="copy">Копировать</button>
+  </div>
+
+  <div class="out" id="out">Залей базу — перетащи файлы выше.</div>
+  <div class="meta" id="meta"></div>
+
+  <div class="btns" style="margin-top:0">
+    <button class="ghost" id="toggleBase" style="font-size:.86rem">База и ручной ввод ▾</button>
+  </div>
+
+  <div class="basePanel" id="basePanel">
+    <div class="row">
+      <span class="pill ok" id="baseState">база: проверяю</span>
+      <div class="btns" style="flex:0 0 auto;">
+        <button class="ghost small" id="importBtn">Загрузить файл</button>
+        <button class="ghost small" id="clear">Очистить</button>
+      </div>
+    </div>
+
+    <textarea id="src" placeholder="Или вставь текст сюда и нажми «Добавить в базу»."></textarea>
+    <div class="btns">
+      <button class="ghost small" id="addText" style="flex:1">Добавить текст в базу</button>
+    </div>
+    <div class="filelist" id="filelist"></div>
+    <div class="row">
+      <span class="stats" id="stats">Уникальных слов: 0</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const isElectron = !!window.electronAPI;
+const THEME_KEY = "gen_theme_v1";
+const snow = document.getElementById("snow");
+const petals = document.getElementById("petals");
+const snowdrift = document.getElementById("snowdrift");
+const garland = document.getElementById("garland");
+let snowBuilt = false, garlandBuilt = false, petalsBuilt = false;
+
+function buildSnow() {
+  if (snowBuilt) return; snowBuilt = true;
+  const flakes = ["❅","❆","•","*","✻"];
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement("span");
+    s.textContent = flakes[Math.floor(Math.random()*flakes.length)];
+    s.style.left = Math.random()*100 + "%";
+    s.style.fontSize = (8 + Math.random()*14) + "px";
+    s.style.animationDuration = (6 + Math.random()*10) + "s";
+    s.style.animationDelay = (-Math.random()*12) + "s";
+    s.style.opacity = (0.3 + Math.random()*0.5).toFixed(2);
+    snow.appendChild(s);
+  }
+}
+function buildPetals() {
+  if (petalsBuilt) return; petalsBuilt = true;
+  const flowers = ["🌸","🌸","🌸","✿","❀","🌺"];
+  for (let i = 0; i < 32; i++) {
+    const p = document.createElement("span");
+    p.textContent = flowers[Math.floor(Math.random()*flowers.length)];
+    p.style.left = Math.random()*100 + "%";
+    p.style.fontSize = (10 + Math.random()*16) + "px";
+    p.style.animationDuration = (7 + Math.random()*12) + "s";
+    p.style.animationDelay = (-Math.random()*14) + "s";
+    p.style.opacity = (0.4 + Math.random()*0.5).toFixed(2);
+    petals.appendChild(p);
+  }
+}
+function buildGarland() {
+  if (garlandBuilt) return; garlandBuilt = true;
+  const colors = ["#e63946","#ffd166","#2a9d8f","#4cc9f0","#f72585"];
+  const n = 22;
+  for (let i = 0; i <= n; i++) {
+    const b = document.createElement("div");
+    b.className = "bulb";
+    const x = i/n * 100;
+    b.style.left = x + "%";
+    b.style.top = (34 + Math.sin(x/100*Math.PI)*14) + "px";
+    const c = colors[i % colors.length];
+    b.style.background = c;
+    b.style.boxShadow = `0 0 10px ${c}, 0 0 20px ${c}`;
+    b.style.animationDelay = (i*0.13) + "s";
+    garland.appendChild(b);
+  }
+}
+function applyTheme(name) {
+  if (!["newyear","snow","sakura"].includes(name)) name = "newyear";
+  document.body.dataset.theme = name;
+  document.querySelectorAll(".swatch").forEach(s => {
+    s.classList.toggle("active", s.dataset.themeName === name);
+  });
+  snow.classList.toggle("on", name === "newyear" || name === "snow");
+  garland.classList.toggle("on", name === "newyear");
+  petals.classList.toggle("on", name === "sakura");
+  snowdrift.classList.toggle("on", name === "snow");
+  if (name === "newyear" || name === "snow") { buildSnow(); }
+  if (name === "newyear") { buildGarland(); }
+  if (name === "sakura") { buildPetals(); }
+  try { localStorage.setItem(THEME_KEY, name); } catch {}
+}
+document.querySelectorAll(".swatch").forEach(sw => {
+  sw.addEventListener("click", () => applyTheme(sw.dataset.themeName));
+});
+try {
+  const saved = localStorage.getItem(THEME_KEY);
+  applyTheme(saved || "newyear");
+} catch { applyTheme("newyear"); }
+
+const wordSlider = document.getElementById("wordSlider");
+const wordCount = document.getElementById("wordCount");
+const limitNote = document.getElementById("limitNote");
+const MIN_W = 10, MAX_W = 700;
+let currentTarget = 200;
+
+function setFill(v) {
+  const pct = ((v - MIN_W) / (MAX_W - MIN_W)) * 100;
+  wordSlider.style.setProperty("--fill", pct + "%");
+}
+function clamp(v) { return Math.max(MIN_W, Math.min(MAX_W, Math.round(v))); }
+function showLimitHit(msg) {
+  limitNote.textContent = msg || "Лимит: 10–700 слов.";
+  limitNote.classList.toggle("warn-on", !!msg);
+  if (msg) setTimeout(() => {
+    limitNote.textContent = "Лимит: 10–700 слов.";
+    limitNote.classList.remove("warn-on");
+  }, 1800);
+}
+function applyTarget(v, { updateSlider = true, updateInput = true } = {}) {
+  const raw = Number(v);
+  if (isNaN(raw)) { v = currentTarget; }
+  else v = clamp(raw);
+  if (raw > MAX_W) showLimitHit("Максимум — 700 слов.");
+  else if (raw < MIN_W) showLimitHit("Минимум — 10 слов.");
+  currentTarget = v;
+  if (updateSlider) wordSlider.value = v;
+  if (updateInput) wordCount.value = v;
+  setFill(v);
+  try { localStorage.setItem("gen_wordcount_v1", v); } catch {}
+}
+wordSlider.addEventListener("input", () => applyTarget(+wordSlider.value, { updateSlider: false }));
+wordSlider.addEventListener("change", () => applyTarget(+wordSlider.value, { updateSlider: false }));
+wordCount.addEventListener("input", () => {
+  const v = parseInt(wordCount.value, 10);
+  if (!isNaN(v)) applyTarget(v, { updateInput: false });
+});
+wordCount.addEventListener("blur", () => applyTarget(parseInt(wordCount.value, 10) || currentTarget));
+wordCount.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { applyTarget(parseInt(wordCount.value, 10) || currentTarget); wordCount.blur(); }
+});
+try {
+  const saved = +localStorage.getItem("gen_wordcount_v1");
+  applyTarget(saved >= MIN_W && saved <= MAX_W ? saved : 200);
+} catch { applyTarget(200); }
+
+const KEY = "base_text";
+let TOKENS = [], MODEL = {}, STARTERS = [], STARTER2 = [];
+const $ = id => document.getElementById(id);
+
+function tokenize(raw) {
+  const m = raw.match(/[А-Яа-яЁёA-Za-z0-9]+/g);
+  return m || [];
+}
+const norm = w => w.toLowerCase();
+
+function buildModel(tokens) {
+  MODEL = {}; STARTERS = []; STARTER2 = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (i === 0) { STARTERS.push(tokens[i]); if (i+1 < tokens.length) STARTER2.push([tokens[i], tokens[i+1]]); }
+    if (i < tokens.length - 2) {
+      const a = norm(tokens[i]), b = norm(tokens[i+1]);
+      const k = a + " " + b;
+      (MODEL[k] ||= []).push(tokens[i+2]);
+    }
+  }
+  if (!STARTERS.length && tokens.length) STARTERS = tokens.slice(0, 20);
+}
+function rebuild(raw) {
+  TOKENS = tokenize(raw);
+  buildModel(TOKENS);
+  const unique = new Set(TOKENS.map(norm));
+  $("stats").textContent = "Уникальных слов: " + unique.size;
+  $("badge").textContent = "слов: " + TOKENS.length;
+  return TOKENS.length;
+}
+
+async function saveBase(raw) {
+  if (raw == null) return;
+  try { localStorage.setItem(KEY, raw); } catch {}
+  if (isElectron) {
+    try { await window.electronAPI.writeBase(raw); } catch (e) { console.error(e); }
+  }
+}
+
+async function loadBase() {
+  let raw = "";
+  let basePath = "";
+  if (isElectron) {
+    try { raw = (await window.electronAPI.readBase()) || ""; } catch {}
+    try { basePath = (await window.electronAPI.getBasePath()) || ""; } catch {}
+  }
+  if (!raw) {
+    try { raw = localStorage.getItem(KEY) || ""; } catch {}
+  }
+  if (raw) {
+    $("src").value = raw;
+    rebuild(raw);
+    $("basePanel").classList.remove("open");
+    $("baseState").textContent = basePath ? "база: сохранена на диск" : "база: загружена";
+    $("baseState").className = "pill ok";
+    if (isElectron) {
+      $("persistHint").style.display = "";
+      $("persistHint").textContent = "База сохранена в файл: " + basePath + ". Закрой и открой — она на месте.";
+    }
+    $("out").textContent = "База на месте (" + TOKENS.length + " слов). Жми «Сгенерировать».";
+  } else {
+    $("baseState").textContent = "база: пусто";
+    $("baseState").className = "pill warn";
+  }
+}
+
+function addTextToBase(text) {
+  if (!text.trim()) return false;
+  const sep = $("src").value.trim() ? "\n\n" : "";
+  $("src").value += sep + text;
+  return true;
+}
+async function commitBase() {
+  const raw = $("src").value;
+  rebuild(raw);
+  await saveBase(raw);
+  $("baseState").textContent = TOKENS.length ? "база: сохранена на диск" : "база: пусто";
+  $("baseState").className = "pill " + (TOKENS.length ? "ok" : "warn");
+  if (TOKENS.length) $("out").textContent = "База загружена (" + TOKENS.length + " слов). Жми «Сгенерировать».";
+}
+function addFiles(files) {
+  const readers = [];
+  for (const f of files) {
+    if (f.size > 5 * 1024 * 1024) {
+      $("filelist").insertAdjacentHTML("beforeend", `<div>✕ ${f.name} — больше 5 МБ</div>`);
+      continue;
+    }
+    readers.push(new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res({ name: f.name, text: String(r.result || "") });
+      r.onerror = () => res({ name: f.name, text: "" });
+      r.readAsText(f, "utf-8");
+    }));
+  }
+  Promise.all(readers).then(async results => {
+    let added = 0;
+    for (const { name, text } of results) {
+      if (!text.trim()) { $("filelist").insertAdjacentHTML("beforeend", `<div>✕ ${name} — пусто</div>`); continue; }
+      addTextToBase(text);
+      added++;
+      $("filelist").insertAdjacentHTML("beforeend",
+        `<div class="f">✓ ${name} — ${text.length.toLocaleString("ru")} симв.</div>`);
+    }
+    if (added) await commitBase();
+  });
+}
+
+const dropZone = $("dropZone"), fileInput = $("fileInput");
+dropZone.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", (e) => { addFiles(e.target.files); fileInput.value = ""; });
+["dragenter","dragover"].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add("drag"); }));
+["dragleave","drop"].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove("drag"); }));
+dropZone.addEventListener("drop", e => {
+  if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+  else if (e.dataTransfer?.getData("text")) {
+    addTextToBase(e.dataTransfer.getData("text"));
+    commitBase();
+  }
+});
+
+$("importBtn").addEventListener("click", async () => {
+  if (isElectron) {
+    try {
+      const text = await window.electronAPI.importFile();
+      if (!text || !text.trim()) { $("out").textContent = "Файл пустой."; return; }
+      addTextToBase(text);
+      await commitBase();
+    } catch {}
+  } else {
+    fileInput.click();
+  }
+});
+
+$("toggleBase").addEventListener("click", () => $("basePanel").classList.toggle("open"));
+$("addText").addEventListener("click", async () => {
+  if (!$("src").value.trim()) { $("out").textContent = "Поле пустое — вставь текст."; return; }
+  await commitBase();
+});
+$("src").addEventListener("input", async (e) => {
+  rebuild(e.target.value);
+  await saveBase(e.target.value);
+  $("baseState").textContent = TOKENS.length ? "база: сохранена на диск" : "база: пусто";
+  $("baseState").className = "pill " + (TOKENS.length ? "ok" : "warn");
+});
+$("clear").addEventListener("click", async () => {
+  $("src").value = ""; TOKENS = []; MODEL = {}; STARTERS = []; STARTER2 = [];
+  try { localStorage.removeItem(KEY); } catch {}
+  if (isElectron) {
+    try { await window.electronAPI.clearBase(); } catch {}
+  }
+  $("persistHint").style.display = "none";
+  $("stats").textContent = "Уникальных слов: 0";
+  $("badge").textContent = "слов: 0";
+  $("filelist").innerHTML = "";
+  $("baseState").textContent = "база: пусто";
+  $("baseState").className = "pill warn";
+  $("out").textContent = "База очищена. Залей новую.";
+});
+
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+function nextWord(a, b) {
+  const k = a + " " + b;
+  const list = MODEL[k];
+  if (list && list.length) return pick(list);
+  return null;
+}
+function generate(target) {
+  if (!TOKENS.length) return "Сначала залей базу — перетащи файлы выше.";
+  target = clamp(target);
+  const out = [];
+  let a, b;
+  if (STARTER2.length) {
+    const [x, y] = pick(STARTER2);
+    a = norm(x); b = norm(y);
+    out.push(x, y);
+  } else if (TOKENS.length >= 2) {
+    out.push(TOKENS[0], TOKENS[1]);
+    a = norm(TOKENS[0]); b = norm(TOKENS[1]);
+  } else {
+    return TOKENS[0] || "";
+  }
+  let guard = 0;
+  while (out.length < target && guard++ < target * 30) {
+    let nxt = nextWord(a, b);
+    if (nxt && norm(nxt) === b) nxt = null;
+    if (!nxt) {
+      const [sx, sy] = STARTER2.length ? pick(STARTER2) : [pick(TOKENS), pick(TOKENS)];
+      out.push(sx, sy);
+      a = norm(sx); b = norm(sy);
+      continue;
+    }
+    out.push(nxt);
+    a = b; b = norm(nxt);
+  }
+  return out.join(" ").replace(/[.,!?…:;«»()\[\]]/g, "").replace(/\s+/g, " ").trim();
+}
+
+$("go").addEventListener("click", () => {
+  const text = generate(currentTarget);
+  $("out").textContent = text;
+  $("meta").textContent = "Слов: " + text.split(/\s+/).filter(Boolean).length;
+});
+$("copy").addEventListener("click", async () => {
+  const txt = $("out").textContent;
+  try { await navigator.clipboard.writeText(txt); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  $("copy").textContent = "Скопировано";
+  setTimeout(() => $("copy").textContent = "Копировать", 1200);
+});
+loadBase();
+</script>
+</body>
+</html>
